@@ -12,10 +12,20 @@ void execute_mov(uint8_t a, uint8_t b, uint8_t, uint8_t, uint8_t) {
     registers[a] = registers[b];
 }
 
+void execute_uart_write_byte(uint8_t a, uint8_t, uint8_t, uint8_t, uint8_t) {
+    sys_uart_write(registers[a]);
+}
+
+void execute_reg_in(uint8_t a, uint8_t num, uint8_t, uint8_t, uint8_t) {
+    registers[a] = num;
+}
+
 Instruction instruction_table[256] = {
     {1, execute_nop}, // 0x00
     {3, execute_mov}, // 0x01
     {3, execute_add}, // 0x02
+    {2, execute_uart_write_byte}, // 0x03
+    {3, execute_reg_in}, // 0x04
 };
 
 void execute_instruction(

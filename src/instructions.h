@@ -15,9 +15,9 @@ extern Instruction instruction_table[256];
 
 void execute_instruction(
     uint8_t opcode,
-    uint8_t arg1,
-    uint8_t arg2,
-    uint8_t arg3,
-    uint8_t arg4,
-    uint8_t arg5
+    uint8_t arg1 = 0,
+    uint8_t arg2 = 0,
+    uint8_t arg3 = 0,
+    uint8_t arg4 = 0,
+    uint8_t arg5 = 0
 );

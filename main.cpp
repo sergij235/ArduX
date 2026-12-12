@@ -139,10 +139,6 @@ void execute_command(char* cmd) {
 }
 
 int main() {
-    Instruction* instr = &instruction_table[0x00];
-    
-    uint32_t last_switch = 0;
-    bool state = false;
     bool hi_printed = false;
 
     timer_init();
@@ -150,7 +146,6 @@ int main() {
     uart_init();
 
     uart_print("ArduLinux v0.0\r\n> ");
-
     while (1) {
         uart_update();
 
@@ -163,31 +158,23 @@ int main() {
             uart_print("> ");
         }
 
-        
         uint32_t now;
 
         ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
             now = ticks;
         }
         if (gpio_read()){
-            state = true;
-            last_switch = now;
             B5HIGH();
             if(!hi_printed){
-                uart_print("hi\r\n");
                 hi_printed = true;
+                execute_instruction(4, 0, 72, 0, 0);
+                execute_instruction(3, 0, 0, 0, 0);
+                execute_instruction(4, 1, 105,0,0);
+                execute_instruction(3, 1, 0, 0, 0);
             }
         }
         else{
             hi_printed = false;
         }
-
-        /*if (now - last_switch >= 100) {
-            last_switch = now;
-            state = !state;
-        
-            if (state) B5HIGH();
-            else B5LOW();
-        }*/
     }
 }
