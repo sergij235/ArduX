@@ -1,0 +1,34 @@
+#include "instructions.h"
+#include "vm.h"
+
+void execute_nop(uint8_t, uint8_t, uint8_t, uint8_t, uint8_t) {
+}
+
+void execute_add(uint8_t a, uint8_t b, uint8_t, uint8_t, uint8_t) {
+    registers[a] += registers[b];
+}
+
+void execute_mov(uint8_t a, uint8_t b, uint8_t, uint8_t, uint8_t) {
+    registers[a] = registers[b];
+}
+
+Instruction instruction_table[256] = {
+    {1, execute_nop}, // 0x00
+    {3, execute_mov}, // 0x01
+    {3, execute_add}, // 0x02
+};
+
+void execute_instruction(
+    uint8_t opcode,
+    uint8_t arg1,
+    uint8_t arg2,
+    uint8_t arg3,
+    uint8_t arg4,
+    uint8_t arg5
+) {
+    Instruction* instr = &instruction_table[opcode];
+
+    if (instr->execute != nullptr) {
+        instr->execute(arg1, arg2, arg3, arg4, arg5);
+    }
+}

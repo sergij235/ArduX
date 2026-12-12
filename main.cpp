@@ -1,14 +1,17 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
+#include <avr/pgmspace.h>
 #include <stdint.h>
 #include <util/atomic.h>
 #include <string.h>
+#include "src/instructions.h"
 
 volatile uint32_t ticks = 0;
 
 char input[32];
 uint8_t input_pos = 0;
 bool command_ready = false;
+#define F_CPU 16000000UL
 
 ISR(TIMER0_COMPA_vect) {
     ticks = ticks + 1;
@@ -136,6 +139,8 @@ void execute_command(char* cmd) {
 }
 
 int main() {
+    Instruction* instr = &instruction_table[0x00];
+    
     uint32_t last_switch = 0;
     bool state = false;
     bool hi_printed = false;
@@ -144,7 +149,7 @@ int main() {
     port_init();
     uart_init();
 
-    uart_print("ArduLinux v0.1\r\n> ");
+    uart_print("ArduLinux v0.0\r\n> ");
 
     while (1) {
         uart_update();

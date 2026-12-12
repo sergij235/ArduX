@@ -9,3 +9,10 @@ If theres an error like:
 
 just replace port /dev/ttyACM0 in build.sh with your own. To find out which port your Arduino is connected to, run the following command:
 ```ls /dev/ttyUSB* /dev/ttyACM* 2>/dev/null```
+
+## Third-party components
+
+### FatFs
+- Author: ChaN
+- Website: http://elm-chan.org/fsw/ff/
+- License: FatFs License (BSD-style) (ff/LICENSE.txt)
