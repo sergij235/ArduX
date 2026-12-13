@@ -5,6 +5,9 @@
 #include <util/atomic.h>
 #include <string.h>
 #include "src/instructions.h"
+#include "src/microsd_driver/spi.h"
+#include "src/microsd_driver/sd.h"
+#include "src/FatFs/ff.h"
 
 volatile uint32_t ticks = 0;
 
@@ -12,6 +15,9 @@ char input[32];
 uint8_t input_pos = 0;
 bool command_ready = false;
 #define F_CPU 16000000UL
+uint8_t sector_buffer[512];
+
+FATFS fs;
 
 ISR(TIMER0_COMPA_vect) {
     ticks = ticks + 1;
@@ -138,12 +144,32 @@ void execute_command(char* cmd) {
     }
 }
 
+void uart_print_hex(uint8_t value) {
+    const char hex[] = "0123456789ABCDEF";
+
+    uart_write(hex[value >> 4]);
+    uart_write(hex[value & 0x0F]);
+}
+
 int main() {
     bool hi_printed = false;
 
     timer_init();
     port_init();
     uart_init();
+
+    spi_init();
+    sd_init();
+
+    FRESULT result = f_mount(&fs, "", 1);
+
+    if (result == FR_OK) {
+        uart_print("Filesystem mounted.\r\n");
+    } else {
+        uart_print("Filesystem mount failed: ");
+        uart_write('0' + result);
+        uart_print("\r\n");
+    }
 
     uart_print("ArduLinux v0.0\r\n> ");
     while (1) {
@@ -167,10 +193,28 @@ int main() {
             B5HIGH();
             if(!hi_printed){
                 hi_printed = true;
-                execute_instruction(4, 0, 72, 0, 0);
-                execute_instruction(3, 0, 0, 0, 0);
-                execute_instruction(4, 1, 105,0,0);
-                execute_instruction(3, 1, 0, 0, 0);
+                uart_print("Button 1 pressed.\r\n");
+                DIR dir;
+                FILINFO info;
+
+                FRESULT result = f_opendir(&dir, "/");
+
+                if (result == FR_OK) {
+                    while (true) {
+                        result = f_readdir(&dir, &info);
+
+                        if (result != FR_OK || info.fname[0] == '\0') {
+                            break;
+                        }
+
+                        uart_print(info.fname);
+                        uart_print("\r\n");
+                    }
+
+                    f_closedir(&dir);
+                } else {
+                    uart_print("Directory open failed.\r\n");
+                }
             }
         }
         else{

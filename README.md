@@ -18,4 +18,4 @@ If connect.sh has error ```cannot open port /dev/ttyACM0: No such file or direct
 ### FatFs
 - Author: ChaN
 - Website: http://elm-chan.org/fsw/ff/
-- License: FatFs License (BSD-style) (ff/LICENSE.txt)
+- License: FatFs License (BSD-style) (src/FatFs/LICENSE.txt)

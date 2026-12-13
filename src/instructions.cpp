@@ -20,7 +20,7 @@ void execute_reg_in(uint8_t a, uint8_t num, uint8_t, uint8_t, uint8_t) {
     registers[a] = num;
 }
 
-Instruction instruction_table[256] = {
+const Instruction instruction_table[256] PROGMEM = {
     {1, execute_nop}, // 0x00
     {3, execute_mov}, // 0x01
     {3, execute_add}, // 0x02
@@ -36,9 +36,17 @@ void execute_instruction(
     uint8_t arg4,
     uint8_t arg5
 ) {
-    Instruction* instr = &instruction_table[opcode];
+    Instruction instruction;
 
-    if (instr->execute != nullptr) {
-        instr->execute(arg1, arg2, arg3, arg4, arg5);
+    memcpy_P(
+        &instruction,
+        &instruction_table[opcode],
+        sizeof(Instruction)
+    );
+
+    if (instruction.execute != nullptr) {
+        instruction.execute(
+            arg1, arg2, arg3, arg4, arg5
+        );
     }
 }

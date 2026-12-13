@@ -1,6 +1,8 @@
 #pragma once
 #include <stdint.h>
 #include "vm.h"
+#include <avr/pgmspace.h>
+#include <string.h>
 
 using ExecuteFunction = void (*)(
     uint8_t, uint8_t, uint8_t, uint8_t, uint8_t
@@ -11,7 +13,7 @@ struct Instruction {
     ExecuteFunction execute;
 };
 
-extern Instruction instruction_table[256];
+extern const Instruction instruction_table[256] PROGMEM;
 
 void execute_instruction(
     uint8_t opcode,
