@@ -8,3 +8,9 @@ void sys_uart_write(uint8_t byte_data) {
 
     UDR0 = byte_data;
 }
+
+void sys_uart_print(const char* str) {
+    while (*str) {
+        sys_uart_write(*str++);
+    }
+}

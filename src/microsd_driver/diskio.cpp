@@ -1,27 +1,32 @@
 #include "ff.h"
 #include "diskio.h"
 #include "sd.h"
+#include "vm.h"
+
 
 static DSTATUS disk_state = STA_NOINIT;
 static uint32_t sector_count = 0;
 
 DSTATUS disk_initialize(BYTE pdrv) {
-    if (pdrv != 0) {
-        return STA_NOINIT;
-    }
+    uint8_t result = sd_init();
 
-    disk_state = STA_NOINIT;
-
-    if (sd_init() != SD_OK) {
+    if (result != SD_OK) {
+        sys_uart_print("SD init failed: ");
+        sys_uart_write('0' + result);
+        sys_uart_print("\r\n");
         return disk_state;
     }
+
+    sys_uart_print("SD init OK\r\n");
 
     if (sd_get_sector_count(&sector_count) != 0) {
+        sys_uart_print("Sector count failed\r\n");
         return disk_state;
     }
 
-    disk_state &= ~STA_NOINIT;
+    sys_uart_print("Sector count OK\r\n");
 
+    disk_state &= ~STA_NOINIT;
     return disk_state;
 }
 

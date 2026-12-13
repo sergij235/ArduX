@@ -10,10 +10,12 @@ echo "[1/3] Compiling..."
 avr-gcc -mmcu=$MCU -Os -Isrc/FatFs -c src/FatFs/ff.c -o /tmp/ff.o
 
 avr-g++ -mmcu=$MCU -Os -fno-exceptions -fno-rtti \
-    -Isrc -Isrc/FatFs \
+    -Isrc -Isrc/FatFs -Isrc/vm\
     main.cpp \
     src/instructions.cpp \
     src/vm.cpp \
+    src/bdincoms.cpp \
+    src/shell.cpp \
     src/microsd_driver/sd.cpp \
     src/microsd_driver/spi.cpp \
     src/microsd_driver/diskio.cpp \

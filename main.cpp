@@ -8,6 +8,8 @@
 #include "src/microsd_driver/spi.h"
 #include "src/microsd_driver/sd.h"
 #include "src/FatFs/ff.h"
+#include "src/bdincoms.h"
+#include "src/shell.h"
 
 volatile uint32_t ticks = 0;
 
@@ -176,7 +178,7 @@ int main() {
         uart_update();
 
         if (command_ready) {
-            execute_command(input);
+            shell_execute(input);
 
             input_pos = 0;
             command_ready = false;
@@ -193,28 +195,7 @@ int main() {
             B5HIGH();
             if(!hi_printed){
                 hi_printed = true;
-                uart_print("Button 1 pressed.\r\n");
-                DIR dir;
-                FILINFO info;
-
-                FRESULT result = f_opendir(&dir, "/");
-
-                if (result == FR_OK) {
-                    while (true) {
-                        result = f_readdir(&dir, &info);
-
-                        if (result != FR_OK || info.fname[0] == '\0') {
-                            break;
-                        }
-
-                        uart_print(info.fname);
-                        uart_print("\r\n");
-                    }
-
-                    f_closedir(&dir);
-                } else {
-                    uart_print("Directory open failed.\r\n");
-                }
+                command_ls("/");
             }
         }
         else{
