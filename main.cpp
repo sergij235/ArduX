@@ -56,14 +56,6 @@ void uart_init() {
     UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
 }
 
-void B5HIGH(){
-    PORTB |= (1 << PORTB5); // HIGH
-}
-
-void B5LOW(){
-    PORTB &= ~(1 << PORTB5); // LOW
-}
-
 char uart_read() {
     return UDR0;
 }
@@ -107,45 +99,6 @@ void uart_update() {
     }
 }
 
-void execute_command(char* cmd) {
-    char* argument = nullptr;
-    char* separator = strchr(cmd, ' ');
-
-    if (separator != nullptr) {
-        *separator = '\0';
-        argument = separator + 1;
-    }
-
-    if (strcmp(cmd, "help") == 0) {
-        uart_print("Commands:\r\n");
-        uart_print("help - command list\r\n");
-        uart_print("version - system version\r\n");
-        uart_print("led on/off - control LED\r\n");
-    }
-
-    else if (strcmp(cmd, "version") == 0) {
-        uart_print("ArduLinux v0.0\r\n");
-    }
-
-    else if (strcmp(cmd, "led") == 0) {
-        if (argument && strcmp(argument, "on") == 0) {
-            B5HIGH();
-            uart_print("LED ON\r\n");
-        }
-        else if (argument && strcmp(argument, "off") == 0) {
-            B5LOW();
-            uart_print("LED OFF\r\n");
-        }
-        else {
-            uart_print("Usage: led on/off\r\n");
-        }
-    }
-
-    else {
-        uart_print("Unknown command\r\n");
-    }
-}
-
 void uart_print_hex(uint8_t value) {
     const char hex[] = "0123456789ABCDEF";
 
@@ -154,7 +107,7 @@ void uart_print_hex(uint8_t value) {
 }
 
 int main() {
-    bool hi_printed = false;
+    bool button_pressed = false;
 
     timer_init();
     port_init();
@@ -167,13 +120,14 @@ int main() {
 
     if (result == FR_OK) {
         uart_print("Filesystem mounted.\r\n");
-    } else {
+    } 
+    else {
         uart_print("Filesystem mount failed: ");
         uart_write('0' + result);
         uart_print("\r\n");
     }
 
-    uart_print("ArduLinux v0.0\r\n> ");
+    uart_print("ArduLinux v0.1\r\n> ");
     while (1) {
         uart_update();
 
@@ -187,19 +141,17 @@ int main() {
         }
 
         uint32_t now;
-
         ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
             now = ticks;
         }
+        
         if (gpio_read()){
-            B5HIGH();
-            if(!hi_printed){
-                hi_printed = true;
-                command_ls("/");
+            if(!button_pressed){
+                button_pressed = true;
             }
         }
         else{
-            hi_printed = false;
+            button_pressed = false;
         }
     }
 }
