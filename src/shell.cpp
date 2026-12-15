@@ -22,6 +22,7 @@ void shell_execute(char input[]) {
             FIL file;
 
             if (vm_check_file(&file, filename)) {
+                vm_running = true;
                 vm_execute(&file);
                 f_close(&file);
             } else {
