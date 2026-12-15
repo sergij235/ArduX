@@ -5,6 +5,7 @@ void execute_nop(uint8_t, uint8_t, uint8_t, uint8_t, uint8_t) {
 }
 
 void execute_add(uint8_t a, uint8_t b, uint8_t, uint8_t, uint8_t) {
+    if (a >= 8 || b >= 8) return;
     registers[a] += registers[b];
 }
 
@@ -49,4 +50,16 @@ void execute_instruction(
             arg1, arg2, arg3, arg4, arg5
         );
     }
+}
+
+uint8_t instruction_get_length(uint8_t opcode) {
+    Instruction instruction;
+
+    memcpy_P(
+        &instruction,
+        &instruction_table[opcode],
+        sizeof(Instruction)
+    );
+
+    return instruction.length;
 }

@@ -13,12 +13,10 @@
 
 volatile uint32_t ticks = 0;
 
-char input[32];
+char input[128];
 uint8_t input_pos = 0;
 bool command_ready = false;
 #define F_CPU 16000000UL
-uint8_t sector_buffer[512];
-
 FATFS fs;
 
 ISR(TIMER0_COMPA_vect) {

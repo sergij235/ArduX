@@ -2,7 +2,7 @@
 #include "diskio.h"
 #include "sd.h"
 #include "vm.h"
-
+#include <stdint.h>
 
 static DSTATUS disk_state = STA_NOINIT;
 static uint32_t sector_count = 0;

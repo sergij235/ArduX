@@ -4,7 +4,7 @@
 #include <avr/pgmspace.h>
 #include <string.h>
 
-using ExecuteFunction = void (*)(
+typedef void (*ExecuteFunction)(
     uint8_t, uint8_t, uint8_t, uint8_t, uint8_t
 );
 
@@ -23,3 +23,5 @@ void execute_instruction(
     uint8_t arg4 = 0,
     uint8_t arg5 = 0
 );
+
+uint8_t instruction_get_length(uint8_t opcode);

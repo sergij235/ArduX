@@ -82,3 +82,51 @@ void command_write(const char* filename, const char* content) {
 
     f_close(&file);
 }
+
+static int hex_value(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+void command_write_hex(const char* filename, const char* hex) {
+    FIL file;
+    FRESULT res;
+    UINT bytes_written;
+
+    res = f_open(&file, filename, FA_WRITE | FA_CREATE_ALWAYS);
+
+    if (res != FR_OK) {
+        sys_uart_print("Cannot create file.\r\n");
+        return;
+    }
+
+    while (*hex != '\0') {
+        while (*hex == ' ') hex++;
+
+        if (*hex == '\0') break;
+
+        int high = hex_value(*hex++);
+        int low = hex_value(*hex++);
+
+        if (high < 0 || low < 0) {
+            sys_uart_print("Invalid HEX data.\r\n");
+            f_close(&file);
+            return;
+        }
+
+        uint8_t byte = (high << 4) | low;
+
+        res = f_write(&file, &byte, 1, &bytes_written);
+
+        if (res != FR_OK || bytes_written != 1) {
+            sys_uart_print("Write error.\r\n");
+            f_close(&file);
+            return;
+        }
+    }
+
+    f_close(&file);
+    sys_uart_print("HEX written successfully.\r\n");
+}
