@@ -25,42 +25,42 @@ void sys_uart_print(const char* str) {
 }
 
 bool vm_check_file(FIL* file, const char* filename) {
-    if (file == nullptr) {
-        return false;
-    }
+    if (file == nullptr) return false;
 
     uint8_t header[5];
     UINT bytes_read;
 
-    if (f_open(file, filename, FA_READ) != FR_OK) {
-        return false;
-    }
+    FRESULT res = f_open(file, filename, FA_READ);
 
-    if (f_read(file, header, sizeof(header), &bytes_read) != FR_OK ||
-        bytes_read != sizeof(header)) {
-        f_close(file);
-        return false;
-    }
+    static const char hex[] = "0123456789ABCDEF";
 
-    sys_uart_print("Magic: ");
-    for (uint8_t i = 0; i < 4; i++) {
-        sys_uart_write(header[i]);
-    }
+    sys_uart_print("OPEN: 0x");
+    sys_uart_write(hex[((uint8_t)res >> 4) & 0x0F]);
+    sys_uart_write(hex[(uint8_t)res & 0x0F]);
     sys_uart_print("\r\n");
 
-    if (memcmp(header, "ARUX", 4) != 0) {
+    if (res != FR_OK) return false;
+
+    res = f_read(file, header, sizeof(header), &bytes_read);
+
+    sys_uart_print("READ: ");
+    sys_uart_write('0' + res);
+    sys_uart_print(" BYTES: ");
+    sys_uart_write('0' + bytes_read);
+    sys_uart_print("\r\n");
+
+    if (res != FR_OK || bytes_read != 5) {
         f_close(file);
         return false;
     }
 
-    if (header[4] != 1) {
+    if (memcmp(header, "ARUX", 4) != 0 || header[4] != 1) {
         f_close(file);
         return false;
     }
 
     return true;
 }
-
 bool vm_read_error = false;
 
 uint8_t vm_read_byte(FIL* file, uint32_t position) {
@@ -76,7 +76,9 @@ uint8_t vm_read_byte(FIL* file, uint32_t position) {
 
     return byte;
 }
+
 void vm_execute(FIL* file) {
+    vm_running = true;
     vm_read_error = false;
     ip = 5;
 
@@ -84,10 +86,11 @@ void vm_execute(FIL* file) {
     uint8_t length;
     uint8_t args[5];
 
-    while (vm_is_running) {
+    while (vm_is_running()) {
         memset(args, 0, sizeof(args));
 
-        opcode = vm_read_byte(file, ip++); 
+        uint32_t opcode_ip = ip;
+        opcode = vm_read_byte(file, ip++);
 
         if (vm_read_error) {
             sys_uart_print("Unexpected EOF.\r\n");
@@ -96,12 +99,18 @@ void vm_execute(FIL* file) {
 
         length = instruction_get_length(opcode);
 
+        sys_uart_print("LEN: ");
+        sys_uart_write('0' + length);
+        sys_uart_print("\r\n");
+
         if (length == 0 || length > 6) {
             sys_uart_print("Invalid instruction.\r\n");
             break;
         }
 
-        if (ip + length - 1 > f_size(file)) {
+        uint32_t file_size = f_size(file);
+
+        if (ip > file_size || (uint32_t)(length - 1) > file_size - ip) {
             sys_uart_print("Incomplete instruction.\r\n");
             break;
         }
@@ -122,9 +131,21 @@ void vm_execute(FIL* file) {
             break;
         }
 
+        char hex[] = "0123456789ABCDEF";
+
+        sys_uart_print("IP: ");
+        sys_uart_write(hex[(opcode_ip >> 4) & 0x0F]);
+        sys_uart_write(hex[opcode_ip & 0x0F]);
+
+        sys_uart_print(" OPCODE: ");
+        sys_uart_write(hex[opcode >> 4]);
+        sys_uart_write(hex[opcode & 0x0F]);
+        sys_uart_print("\r\n");
+
         execute_instruction(
             opcode,
             args[0], args[1], args[2], args[3], args[4]
         );
     }
+    sys_uart_print("VM STOPPED\r\n");
 }

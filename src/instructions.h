@@ -3,6 +3,23 @@
 #include "vm.h"
 #include <avr/pgmspace.h>
 #include <string.h>
+#include <avr/io.h>
+
+const uint8_t pin_port[20] = {
+    2, 2, 2, 2, 2, 2, 2, 2,
+    1, 1, 1, 1, 1, 1,
+    0, 0, 0, 0, 0, 0
+};
+
+const uint8_t pin_bit[20] = {
+    0, 1, 2, 3, 4, 5, 6, 7,
+    0, 1, 2, 3, 4, 5,
+    0, 1, 2, 3, 4, 5
+};
+
+extern volatile uint8_t* ddr_registers[3];
+extern volatile uint8_t* port_registers[3];
+extern volatile uint8_t* pin_registers[3];
 
 typedef void (*ExecuteFunction)(
     uint8_t, uint8_t, uint8_t, uint8_t, uint8_t

@@ -8,23 +8,25 @@ static DSTATUS disk_state = STA_NOINIT;
 static uint32_t sector_count = 0;
 
 DSTATUS disk_initialize(BYTE pdrv) {
+    if (pdrv != 0) {
+        return STA_NOINIT;
+    }
+
+    if (!(disk_state & STA_NOINIT)) {
+        return disk_state;
+    }
+
     uint8_t result = sd_init();
 
     if (result != SD_OK) {
-        sys_uart_print("SD init failed: ");
-        sys_uart_write('0' + result);
-        sys_uart_print("\r\n");
+        disk_state |= STA_NOINIT;
         return disk_state;
     }
-
-    sys_uart_print("SD init OK\r\n");
 
     if (sd_get_sector_count(&sector_count) != 0) {
-        sys_uart_print("Sector count failed\r\n");
+        disk_state |= STA_NOINIT;
         return disk_state;
     }
-
-    sys_uart_print("Sector count OK\r\n");
 
     disk_state &= ~STA_NOINIT;
     return disk_state;
@@ -61,6 +63,7 @@ DRESULT disk_read(
 
     for (UINT i = 0; i < count; i++) {
         if (sd_read_sector(start + i, buff + (i * 512)) != SD_READ_OK) {
+            sys_uart_print("SD READ FAILED\r\n");
             return RES_ERROR;
         }
     }

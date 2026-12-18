@@ -21,7 +21,12 @@ void shell_execute(char input[]) {
         if (filename != nullptr) {
             FIL file;
 
-            if (vm_check_file(&file, filename)) {
+            bool valid = vm_check_file(&file, filename);
+
+            sys_uart_print("vm_check_file: ");
+            sys_uart_print(valid ? "TRUE\r\n" : "FALSE\r\n");
+
+            if (valid) {
                 vm_running = true;
                 vm_execute(&file);
                 f_close(&file);

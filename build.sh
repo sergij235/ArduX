@@ -9,7 +9,7 @@ echo "[1/3] Compiling..."
 
 avr-gcc -mmcu=$MCU -Os -Isrc/FatFs -c src/FatFs/ff.c -o /tmp/ff.o
 
-avr-g++ -mmcu=$MCU -Os -fno-exceptions -fno-rtti \
+avr-g++ -mmcu=$MCU -Os -fno-exceptions -fno-rtti -DF_CPU=16000000UL \
     -Isrc -Isrc/FatFs -Isrc/vm\
     main.cpp \
     src/instructions.cpp \

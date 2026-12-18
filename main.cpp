@@ -10,40 +10,27 @@
 #include "src/FatFs/ff.h"
 #include "src/bdincoms.h"
 #include "src/shell.h"
+#include <avr/wdt.h>
 
-volatile uint32_t ticks = 0;
+uint8_t reset_cause __attribute__((section(".noinit")));
 
-char input[128];
+void capture_reset_cause(void) __attribute__((naked))
+__attribute__((section(".init3")));
+
+void capture_reset_cause(void) {
+    reset_cause = MCUSR;
+    MCUSR = 0;
+    wdt_disable();
+}
+
+char input[64];
 uint8_t input_pos = 0;
 bool command_ready = false;
 #define F_CPU 16000000UL
 FATFS fs;
 
-ISR(TIMER0_COMPA_vect) {
-    ticks = ticks + 1;
-}
-
-void timer_init() {
-    // CTC mode
-    TCCR0A = (1 << WGM01);
-    TCCR0B = (1 << CS01) | (1 << CS00);
-    OCR0A = 249; //1 time per ms
-    TIMSK0 = (1 << OCIE0A);
-    sei();
-}
-
-void port_init(){
-    DDRB |= (1 << DDB5);    // output mode for port B5 - L
-    DDRD &= ~(1 << DDD2);   // D1 input
-    PORTD |= (1 << PORTD2); // pull-up
-}
-
 bool uart_available() {
     return UCSR0A & (1 << RXC0);
-}
-
-bool gpio_read(){
-    return !(PIND & (1 << PIND2));
 }
 
 void uart_init() {
@@ -71,15 +58,16 @@ void uart_print(const char* str) {
 }
 
 void uart_update() {
-    if (!uart_available() || command_ready)
-        return;
+    if (!uart_available()) return;
 
     char c = uart_read();
 
     if (c == '\r' || c == '\n') {
-        input[input_pos] = '\0';
-        command_ready = true;
-        uart_print("\r\n");
+        if (input_pos > 0) {
+            input[input_pos] = '\0';
+            command_ready = true;
+            uart_print("\r\n");
+        }
         return;
     }
 
@@ -96,7 +84,6 @@ void uart_update() {
         uart_write(c);
     }
 }
-
 void uart_print_hex(uint8_t value) {
     const char hex[] = "0123456789ABCDEF";
 
@@ -105,16 +92,20 @@ void uart_print_hex(uint8_t value) {
 }
 
 int main() {
-    bool button_pressed = false;
-
-    timer_init();
-    port_init();
     uart_init();
 
     spi_init();
     sd_init();
 
     FRESULT result = f_mount(&fs, "", 1);
+    sys_uart_print("RESET: ");
+
+    if (reset_cause & (1 << WDRF)) sys_uart_print("WATCHDOG ");
+    if (reset_cause & (1 << BORF)) sys_uart_print("BROWNOUT ");
+    if (reset_cause & (1 << PORF)) sys_uart_print("POWER ");
+    if (reset_cause & (1 << EXTRF)) sys_uart_print("EXTERNAL ");
+
+    sys_uart_print("\r\n");
 
     if (result == FR_OK) {
         uart_print("Filesystem mounted.\r\n");
@@ -133,23 +124,10 @@ int main() {
             shell_execute(input);
 
             input_pos = 0;
+            input[0] = '\0';
             command_ready = false;
 
             uart_print("> ");
-        }
-
-        uint32_t now;
-        ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
-            now = ticks;
-        }
-        
-        if (gpio_read()){
-            if(!button_pressed){
-                button_pressed = true;
-            }
-        }
-        else{
-            button_pressed = false;
         }
     }
 }

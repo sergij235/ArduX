@@ -7,10 +7,17 @@ void command_ls(const char* path) {
     FILINFO fno;
     DIR dir;
 
+    sys_uart_print("Path: [");
+    sys_uart_print(path);
+    sys_uart_print("]\r\n");
+
     res = f_opendir(&dir, path);
     if (res != FR_OK) {
         sys_uart_print("Failed to open directory: ");
-        sys_uart_write('0' + res);
+        sys_uart_print("f_opendir error: ");
+        sys_uart_write('0' + (uint8_t)res / 10);
+        sys_uart_write('0' + (uint8_t)res % 10);
+        sys_uart_print("\r\n");
         sys_uart_print("\r\n");
         return;
     }
